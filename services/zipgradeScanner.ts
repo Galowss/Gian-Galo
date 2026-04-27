@@ -158,14 +158,14 @@ function clusterByY<T extends { y: number }>(
 
 function deriveColumnCentroids(rows: Bubble[][], targetCols: number): number[] {
   if (rows.length < 2) return [];
-  
+
   // Sort each row by X position (left to right)
   // Each index represents a column: row[0]=A, row[1]=B, row[2]=C, etc.
   const sortedRows = rows.map((r) => [...r].sort((a, b) => a.x - b.x));
-  
+
   // STEP 1: Find rows close to full (4-5 bubbles) - these are most reliable
   const fullRows = sortedRows.filter((r) => r.length >= targetCols - 1);
-  
+
   if (fullRows.length >= 2) {
     // FULL ROWS AVAILABLE: Use index-based approach (proven to work)
     // For each column index (0-4), average X positions of that indexed bubble across rows
@@ -176,64 +176,64 @@ function deriveColumnCentroids(rows: Bubble[][], targetCols: number): number[] {
         centroids.push(xs.reduce((a, b) => a + b, 0) / xs.length);
       }
     }
-    
+
     if (centroids.length === targetCols) {
       return centroids.sort((a, b) => a - b);
     }
   }
-  
+
   // STEP 2: No full rows - use all rows with position-based mapping (fallback)
-  const spans = sortedRows.map((r) => 
-    r.length > 1 ? r[r.length - 1].x - r[0].x : 0
+  const spans = sortedRows.map((r) =>
+    r.length > 1 ? r[r.length - 1].x - r[0].x : 0,
   );
-  
+
   const validSpans = spans.filter((s) => s > 0).sort((a, b) => a - b);
   if (validSpans.length === 0) return [];
-  
+
   const medianSpan = validSpans[Math.floor(validSpans.length / 2)];
   const minValidSpan = medianSpan * 0.4;
   const maxValidSpan = medianSpan * 1.6;
-  
+
   const cleanRows = sortedRows.filter(
     (_, i) => spans[i] >= minValidSpan && spans[i] <= maxValidSpan,
   );
-  
+
   if (cleanRows.length === 0) return [];
-  
+
   // Position-based mapping: map each bubble to column by X position within row
   const centroids: number[] = Array(targetCols).fill(0);
   const counts: number[] = Array(targetCols).fill(0);
-  
+
   for (const row of cleanRows) {
     if (row.length < 2) continue; // Need at least 2 bubbles to determine span
-    
+
     const minX = row[0].x;
     const maxX = row[row.length - 1].x;
     const span = maxX - minX;
     if (span === 0) continue;
-    
+
     const colWidth = span / (targetCols - 1);
-    
+
     for (const bubble of row) {
       const relativeX = bubble.x - minX;
       let colIdx = Math.round(relativeX / colWidth);
       colIdx = Math.max(0, Math.min(targetCols - 1, colIdx));
-      
+
       centroids[colIdx] += bubble.x;
       counts[colIdx]++;
     }
   }
-  
+
   const result: number[] = [];
   for (let i = 0; i < targetCols; i++) {
     if (counts[i] > 0) {
       result.push(centroids[i] / counts[i]);
     }
   }
-  
+
   // Accept if we have at least 4 centroids
   if (result.length < 4) return [];
-  
+
   return result.sort((a, b) => a - b);
 }
 
@@ -271,7 +271,10 @@ function deriveCentroidsFromXDistribution(
   const centers: number[] = [];
   for (let i = 0; i < targetCols; i++) {
     const q = (i + 0.5) / targetCols;
-    const idx = Math.max(0, Math.min(xs.length - 1, Math.round(q * (xs.length - 1))));
+    const idx = Math.max(
+      0,
+      Math.min(xs.length - 1, Math.round(q * (xs.length - 1))),
+    );
     centers.push(xs[idx]);
   }
 
@@ -304,7 +307,8 @@ function deriveCentroidsFromXDistribution(
   // Keep roughly-even spacing; if too collapsed, let caller use geometric fallback.
   const gaps = centers.slice(1).map((c, i) => c - centers[i]);
   const minGap = gaps.length > 0 ? Math.min(...gaps) : 0;
-  const avgGap = gaps.length > 0 ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0;
+  const avgGap =
+    gaps.length > 0 ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0;
   if (avgGap > 0 && minGap < avgGap * 0.35) return [];
 
   return centers;
@@ -361,11 +365,13 @@ function buildCornerMarkersFromRegMarks(regMarks: CornerPoint[]): {
   const edge2 = marks[edgePair[1]];
   const lone = marks[loneIdx];
 
-  const [edgeLeft, edgeRight] = edge1.x < edge2.x ? [edge1, edge2] : [edge2, edge1];
+  const [edgeLeft, edgeRight] =
+    edge1.x < edge2.x ? [edge1, edge2] : [edge2, edge1];
   const edgeIsTop = (edgeLeft.y + edgeRight.y) / 2 < lone.y;
 
   if (edgeIsTop) {
-    const missingX = lone.x < (edgeLeft.x + edgeRight.x) / 2 ? edgeRight.x : edgeLeft.x;
+    const missingX =
+      lone.x < (edgeLeft.x + edgeRight.x) / 2 ? edgeRight.x : edgeLeft.x;
 
     return {
       topLeft: { x: edgeLeft.x, y: edgeLeft.y },
@@ -381,7 +387,8 @@ function buildCornerMarkersFromRegMarks(regMarks: CornerPoint[]): {
     };
   }
 
-  const missingX = lone.x < (edgeLeft.x + edgeRight.x) / 2 ? edgeRight.x : edgeLeft.x;
+  const missingX =
+    lone.x < (edgeLeft.x + edgeRight.x) / 2 ? edgeRight.x : edgeLeft.x;
 
   return {
     topLeft:
@@ -465,7 +472,11 @@ function extractAnswersFromRegionBandBased(
 
   // For sparse/noisy 150Q regions, template-guided lanes are more stable than
   // distribution-derived centroids that can collapse toward one side.
-  if (is150Template && templateCentroids150.length === 5 && centroidsLookCollapsed) {
+  if (
+    is150Template &&
+    templateCentroids150.length === 5 &&
+    centroidsLookCollapsed
+  ) {
     colCentroids = templateCentroids150;
     console.warn(
       `[OMR] Q${startQ}+ band-based centroidDriftFallbackApplied: template-guided centroids`,
@@ -480,7 +491,7 @@ function extractAnswersFromRegionBandBased(
         colCentroids.map((c) => Math.round(c)),
       );
     } else {
-    // Fallback: evenly space centroids across X range (5 choice columns)
+      // Fallback: evenly space centroids across X range (5 choice columns)
       const allXs = regionBubbles.map((b) => b.x).sort((a, b) => a - b);
       const xSpanMin = allXs[0];
       const xSpanMax = allXs[allXs.length - 1];
@@ -527,7 +538,8 @@ function extractAnswersFromRegionBandBased(
       ? fills.reduce((sum, v) => sum + v, 0) / fills.length
       : 0;
     const variance = fills.length
-      ? fills.reduce((sum, v) => sum + (v - mean) * (v - mean), 0) / fills.length
+      ? fills.reduce((sum, v) => sum + (v - mean) * (v - mean), 0) /
+        fills.length
       : 0;
     const stdDev = Math.sqrt(Math.max(0, variance));
 
@@ -585,7 +597,7 @@ function extractAnswersFromRegionBandBased(
 
     // FIX: Accept ties (gap=0.00) — pick the best bubble and let centroid
     // snapping resolve the column. Blanking ties throws away valid data.
-    if (topFill >= 0.50 && topGap >= 0.00) {
+    if (topFill >= 0.5 && topGap >= 0.0) {
       return {
         accepted: true,
         reason: "tie-accept",
@@ -678,7 +690,9 @@ function extractAnswersFromRegionBandBased(
 
     const options = ["A", "B", "C", "D", "E"];
     const laneTolerancePx =
-      is150Template && laneStep150 > 0 ? laneStep150 * 0.9 : Number.POSITIVE_INFINITY;
+      is150Template && laneStep150 > 0
+        ? laneStep150 * 0.9
+        : Number.POSITIVE_INFINITY;
     if (bestDist > laneTolerancePx) {
       console.log(
         `[OMR] Q${qNum}: band candidate too far from lane centroid (dist=${Math.round(bestDist)} > ${Math.round(laneTolerancePx)}), rejecting`,
@@ -757,7 +771,9 @@ function extractAnswersFromRegion(
       paperH,
       true,
     );
-    const bandOnlyDetected = bandOnlyAnswers.filter((a) => a.selectedAnswer).length;
+    const bandOnlyDetected = bandOnlyAnswers.filter(
+      (a) => a.selectedAnswer,
+    ).length;
     console.warn(
       `[OMR] Q${startQ}+ low-evidence region (bubbles=${regionBubbles.length}, fullRows=${fullRows.length}); using band-only extraction ${bandOnlyDetected}/${numQ}`,
     );
@@ -768,7 +784,8 @@ function extractAnswersFromRegion(
   // Use band-based extraction and merge it as a backfill source.
   const useBandFallback =
     is150Template &&
-    (allRows.length < Math.ceil(numQ * 0.8) || regionBubbles.length < numQ * 1.7);
+    (allRows.length < Math.ceil(numQ * 0.8) ||
+      regionBubbles.length < numQ * 1.7);
 
   if (useBandFallback) {
     const templateGuidedCentroids = is150Template
@@ -784,13 +801,13 @@ function extractAnswersFromRegion(
         ? distributionCentroids
         : is150Template
           ? templateGuidedCentroids
-        : (() => {
-            const allXs = regionBubbles.map((b) => b.x).sort((a, b) => a - b);
-            const xSpanMin = allXs[0];
-            const xSpanMax = allXs[allXs.length - 1];
-            const step = (xSpanMax - xSpanMin) / 4;
-            return [0, 1, 2, 3, 4].map((i) => xSpanMin + step * i);
-          })(),
+          : (() => {
+              const allXs = regionBubbles.map((b) => b.x).sort((a, b) => a - b);
+              const xSpanMin = allXs[0];
+              const xSpanMax = allXs[allXs.length - 1];
+              const step = (xSpanMax - xSpanMin) / 4;
+              return [0, 1, 2, 3, 4].map((i) => xSpanMin + step * i);
+            })(),
       startQ,
       numQ,
       yMin < 0.4,
@@ -830,7 +847,11 @@ function extractAnswersFromRegion(
     let conflictCount = 0;
     let bandOnlyBackfill = 0;
 
-    for (let i = 0; i < Math.min(rowBasedAnswers.length, bandAnswers.length); i++) {
+    for (
+      let i = 0;
+      i < Math.min(rowBasedAnswers.length, bandAnswers.length);
+      i++
+    ) {
       const rowAnswer = rowBasedAnswers[i]?.selectedAnswer || "";
       const bandAnswer = bandAnswers[i]?.selectedAnswer || "";
       if (!rowAnswer && bandAnswer) {
@@ -1172,8 +1193,8 @@ function extractWithCentroids(
     }
 
     // Snap to nearest centroid
-    const strongCandidates = row.filter((b) =>
-      b.fill >= (is150Template ? 0.76 : 0.84),
+    const strongCandidates = row.filter(
+      (b) => b.fill >= (is150Template ? 0.76 : 0.84),
     );
 
     const nearestLaneIndex = (x: number): number =>
@@ -1584,7 +1605,10 @@ export class ZipgradeScanner {
           ColorConversionCodes.COLOR_BGR2GRAY,
         );
       } catch (e) {
-        console.warn("[OMR] cvtColor failed, falling back to workingMat as grayMat", e);
+        console.warn(
+          "[OMR] cvtColor failed, falling back to workingMat as grayMat",
+          e,
+        );
         grayMat = workingMat;
       }
 
@@ -1596,7 +1620,7 @@ export class ZipgradeScanner {
       // Better than global equalization for skewed/poorly-lit images
       // Improves bubble visibility even with angle distortion
       let blurSource = grayMat;
-      
+
       // Try CLAHE first (best quality)
       const clahe = OpenCV.invoke("createCLAHE", 4.0, [16, 16]);
       const claheMat = OpenCV.createObject(
@@ -1606,14 +1630,16 @@ export class ZipgradeScanner {
         DataTypes.CV_8U,
       );
       matsToCleanup.push(claheMat);
-      
+
       try {
         OpenCV.invoke("apply", clahe, grayMat, claheMat);
         if (isValidMat(claheMat)) {
           blurSource = claheMat;
           console.log("[OMR] CLAHE applied successfully");
         } else {
-          console.warn("[OMR] CLAHE produced empty mat, trying histogram equalization");
+          console.warn(
+            "[OMR] CLAHE produced empty mat, trying histogram equalization",
+          );
           // Fallback: global histogram equalization
           const histEqMat = OpenCV.createObject(
             ObjectType.Mat,
@@ -1629,7 +1655,10 @@ export class ZipgradeScanner {
               console.log("[OMR] Histogram equalization applied");
             }
           } catch (hErr) {
-            console.warn("[OMR] Histogram equalization failed, using grayMat", hErr);
+            console.warn(
+              "[OMR] Histogram equalization failed, using grayMat",
+              hErr,
+            );
           }
         }
       } catch (e) {
@@ -1649,7 +1678,10 @@ export class ZipgradeScanner {
             console.log("[OMR] Histogram equalization applied");
           }
         } catch (hErr) {
-          console.warn("[OMR] Histogram equalization failed, using grayMat", hErr);
+          console.warn(
+            "[OMR] Histogram equalization failed, using grayMat",
+            hErr,
+          );
         }
       }
 
@@ -1677,11 +1709,17 @@ export class ZipgradeScanner {
           BorderTypes.BORDER_DEFAULT,
         );
       } catch (e) {
-        console.warn("[OMR] GaussianBlur failed, using blur source directly", e);
+        console.warn(
+          "[OMR] GaussianBlur failed, using blur source directly",
+          e,
+        );
         try {
           OpenCV.invoke("copyTo", blurSource, blurMat);
         } catch (copyError) {
-          console.error("[OMR] Failed to copy blur source after GaussianBlur error", copyError);
+          console.error(
+            "[OMR] Failed to copy blur source after GaussianBlur error",
+            copyError,
+          );
           throw e;
         }
       }
@@ -1953,16 +1991,16 @@ export class ZipgradeScanner {
       // Instead: find BOTH clusters and merge them.
       //
       // Step 1: find the filled bubble modal area
-      
+
       // For 150Q: more lenient fill thresholds due to smaller bubbles & poor image quality
-      const filledThreshold = qCount === 150 ? 0.30 : 0.45;
+      const filledThreshold = qCount === 150 ? 0.3 : 0.45;
       const emptyMinFill = qCount === 150 ? 0.02 : 0.08;
-      
+
       const filledShapes = rawShapes.filter((s) => s.fill >= filledThreshold);
       const emptyShapes = rawShapes.filter(
         (s) => s.fill < filledThreshold && s.fill >= emptyMinFill,
       );
-      
+
       console.log(
         `[OMR] Bubble analysis (150Q=${qCount === 150}): filled=${filledShapes.length} (fill>=${filledThreshold}), empty=${emptyShapes.length} (${emptyMinFill}<fill<${filledThreshold})`,
       );
@@ -1975,7 +2013,7 @@ export class ZipgradeScanner {
           `[OMR] Fill distribution: min=${minFill.toFixed(3)}, max=${maxFill.toFixed(3)}, avg=${avgFill.toFixed(3)}`,
         );
       }
-      
+
       const filledRefArea =
         filledShapes.length >= (qCount === 150 ? 2 : 5)
           ? findModalClusterMedian(
@@ -2027,7 +2065,8 @@ export class ZipgradeScanner {
           emptyRefArea > 0 &&
           s.area >= emptyRefArea * 0.4 &&
           s.area <= emptyRefArea * 2.2;
-        const noRefArea = filledRefArea === 0 && emptyRefArea === 0 && s.area > 0;
+        const noRefArea =
+          filledRefArea === 0 && emptyRefArea === 0 && s.area > 0;
         if (nearFilled || nearEmpty || noRefArea) {
           seen.add(key);
           allBubbles.push(s);
@@ -2215,7 +2254,12 @@ export class ZipgradeScanner {
             const pageCount = pageContoursData.array.length;
             const minArea = imgArea * 0.1;
             const maxArea = imgArea * 0.98;
-            let bestRect: { x: number; y: number; width: number; height: number } | null = null;
+            let bestRect: {
+              x: number;
+              y: number;
+              width: number;
+              height: number;
+            } | null = null;
             let bestArea = 0;
 
             for (let i = 0; i < pageCount; i++) {
@@ -2239,9 +2283,15 @@ export class ZipgradeScanner {
               const insetX = Math.max(4, Math.round(bestRect.width * 0.01));
               const insetY = Math.max(4, Math.round(bestRect.height * 0.01));
               paperLeft = Math.max(0, bestRect.x + insetX);
-              paperRight = Math.min(imgWidth, bestRect.x + bestRect.width - insetX);
+              paperRight = Math.min(
+                imgWidth,
+                bestRect.x + bestRect.width - insetX,
+              );
               paperTop = Math.max(0, bestRect.y + insetY);
-              paperBottom = Math.min(imgHeight, bestRect.y + bestRect.height - insetY);
+              paperBottom = Math.min(
+                imgHeight,
+                bestRect.y + bestRect.height - insetY,
+              );
               markers150 = {
                 topLeft: { x: paperLeft, y: paperTop },
                 topRight: { x: paperRight, y: paperTop },
@@ -2253,7 +2303,10 @@ export class ZipgradeScanner {
               );
             }
           } catch (e) {
-            console.warn("[OMR] 150Q page-rect estimation failed, using default crop", e);
+            console.warn(
+              "[OMR] 150Q page-rect estimation failed, using default crop",
+              e,
+            );
           }
         } else {
           const derivedMarkers = buildCornerMarkersFromRegMarks(regMarks);
@@ -2278,13 +2331,23 @@ export class ZipgradeScanner {
             const maxVerticalSkew = frameHeight * 0.08;
 
             if (leftSkew > maxHorizontalSkew || rightSkew > maxHorizontalSkew) {
-              console.warn(`[OMR] Corner skew too large: leftSkew=${leftSkew} rightSkew=${rightSkew} max=${maxHorizontalSkew}`);
-              return { error: 'SKEWED', message: 'Adjust angle — hold phone directly above sheet' } as any;
+              console.warn(
+                `[OMR] Corner skew too large: leftSkew=${leftSkew} rightSkew=${rightSkew} max=${maxHorizontalSkew}`,
+              );
+              return {
+                error: "SKEWED",
+                message: "Adjust angle — hold phone directly above sheet",
+              } as any;
             }
 
             if (topSkew > maxVerticalSkew) {
-              console.warn(`[OMR] Top edge skew too large: topSkew=${topSkew} max=${maxVerticalSkew}`);
-              return { error: 'SKEWED', message: 'Adjust angle — hold phone directly above sheet' } as any;
+              console.warn(
+                `[OMR] Top edge skew too large: topSkew=${topSkew} max=${maxVerticalSkew}`,
+              );
+              return {
+                error: "SKEWED",
+                message: "Adjust angle — hold phone directly above sheet",
+              } as any;
             }
           }
         }
@@ -2544,7 +2607,7 @@ export class ZipgradeScanner {
 
         const {
           scan150ItemWithBrightness,
-        } = require("./brightnessScannerFor100Item");
+        } = require("./brightnessScannerFor150Item");
 
         const fallbackMarkers = markers150 ?? {
           topLeft: { x: paperLeft, y: paperTop },
@@ -2553,9 +2616,16 @@ export class ZipgradeScanner {
           bottomRight: { x: paperRight, y: paperBottom },
         };
 
+        console.log(
+          `[OMR] 150Q fallbackMarkers passed to brightness scanner: TL=(${Math.round(fallbackMarkers.topLeft.x)},${Math.round(fallbackMarkers.topLeft.y)}) TR=(${Math.round(fallbackMarkers.topRight.x)},${Math.round(fallbackMarkers.topRight.y)}) BL=(${Math.round(fallbackMarkers.bottomLeft.x)},${Math.round(fallbackMarkers.bottomLeft.y)}) BR=(${Math.round(fallbackMarkers.bottomRight.x)},${Math.round(fallbackMarkers.bottomRight.y)})`,
+        );
         allAnswers = await scan150ItemWithBrightness(imageUri, fallbackMarkers);
-        const brightDetected = allAnswers.filter((a) => a.selectedAnswer).length;
-        console.log(`[OMR] 150Q brightness detected ${brightDetected}/150 answers`);
+        const brightDetected = allAnswers.filter(
+          (a) => a.selectedAnswer,
+        ).length;
+        console.log(
+          `[OMR] 150Q brightness detected ${brightDetected}/150 answers`,
+        );
 
         // ═══════════════════════════════════════════════════════════════════
         // 150Q: BRIGHTNESS-ONLY STRATEGY (contour backfill removed)
@@ -2598,19 +2668,24 @@ export class ZipgradeScanner {
             });
           }
 
-          const regionDetected = regionAnswers.filter((a) => a.selectedAnswer).length;
+          const regionDetected = regionAnswers.filter(
+            (a) => a.selectedAnswer,
+          ).length;
           console.log(
-            `[OMR] 150Q contour fallback: ${regionDetected}/150 answers (vs brightness ${brightDetected}/150)`,
+            `[OMR] 150Q contour fallback available: ${regionDetected}/150 answers (vs brightness ${brightDetected}/150)`,
           );
 
-          // FORCE the use of the mathematically calibrated brightness scanner.
-          // The contour fallback for 150Q is highly inaccurate and hallucinates answers.
-          if (regionDetected > brightDetected + 20) {
-            allAnswers = regionAnswers;
-            console.log(
-              `[OMR] 150Q using contour fallback (${regionDetected} > ${brightDetected}+20)`,
-            );
-          }
+          // 150Q: CONTOUR FALLBACK DISABLED
+          // Reason: Contour detection for 150Q is unreliable. Even when it claims
+          // more answers (e.g., 134 vs 79), the final accuracy is worse because:
+          // - Contours misidentify columns (too small/dense bubbles)
+          // - Regional band-based guessing introduces systematic wrong answers
+          // - Brightness (79 detections) produces better final scores than contour (134 claims → 34 correct)
+          //
+          // Only use brightness. If brightness < 80, markers/template layout needs recalibration.
+          console.log(
+            `[OMR] 150Q: Using brightness-only results (${brightDetected}/150). Contour fallback disabled.`,
+          );
         } else {
           console.log(
             `[OMR] 150Q using brightness-only results (${brightDetected}/150 detected, no contour backfill)`,
@@ -2814,11 +2889,14 @@ export class ZipgradeScanner {
         processedImageUri,
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      const errorStack = error instanceof Error ? error.stack : '';
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      const errorStack = error instanceof Error ? error.stack : "";
       console.error("[OMR] Fatal error:", errorMessage);
       if (errorStack) console.error("[OMR] Stack:", errorStack);
-      throw new Error(`Failed to process Zipgrade answer sheet: ${errorMessage}`);
+      throw new Error(
+        `Failed to process Zipgrade answer sheet: ${errorMessage}`,
+      );
     } finally {
       // Explicitly clear all OpenCV buffers and release memory
       try {
@@ -2987,18 +3065,24 @@ export class ZipgradeScanner {
 
       for (let i = 0; i < contourCount; i++) {
         const contour = OpenCV.copyObjectFromVector(contours, i);
-        const rect = OpenCV.toJSValue(OpenCV.invoke("boundingRect", contour)) as any;
+        const rect = OpenCV.toJSValue(
+          OpenCV.invoke("boundingRect", contour),
+        ) as any;
         const rectArea = (rect?.width ?? 0) * (rect?.height ?? 0);
         const rectW = rect?.width ?? 0;
         const rectH = rect?.height ?? 0;
         if (rectW <= 0 || rectH <= 0) continue;
 
         const rectAspect = rectW / Math.max(1, rectH);
-        const normalizedAspect = Math.min(rectAspect, 1 / Math.max(0.0001, rectAspect));
+        const normalizedAspect = Math.min(
+          rectAspect,
+          1 / Math.max(0.0001, rectAspect),
+        );
         const aspectError = Math.abs(normalizedAspect - targetAspect);
 
         // Skip tiny or huge contours and non-paper-like aspects.
-        if (rectArea < totalPixels * 0.02 || rectArea > totalPixels * 0.95) continue;
+        if (rectArea < totalPixels * 0.02 || rectArea > totalPixels * 0.95)
+          continue;
         if (aspectError > maxAspectError) continue;
 
         // Prefer large, paper-like rectangles.
@@ -3019,7 +3103,9 @@ export class ZipgradeScanner {
       if (bestRectArea <= 0) {
         for (let i = 0; i < contourCount; i++) {
           const contour = OpenCV.copyObjectFromVector(contours, i);
-          const rect = OpenCV.toJSValue(OpenCV.invoke("boundingRect", contour)) as any;
+          const rect = OpenCV.toJSValue(
+            OpenCV.invoke("boundingRect", contour),
+          ) as any;
           const rectArea = (rect?.width ?? 0) * (rect?.height ?? 0);
           if (rectArea > bestRectArea) {
             bestRectArea = rectArea;
@@ -3039,14 +3125,21 @@ export class ZipgradeScanner {
       const minShortSide = expectedQuestions === 150 ? 0.46 : 0.26;
       const centerX = bestRectX + bestRectWidth / 2;
       const centerY = bestRectY + bestRectHeight / 2;
-      const centerDx = srcJs.cols > 0 ? Math.abs(centerX - srcJs.cols / 2) / srcJs.cols : 0;
-      const centerDy = srcJs.rows > 0 ? Math.abs(centerY - srcJs.rows / 2) / srcJs.rows : 0;
+      const centerDx =
+        srcJs.cols > 0 ? Math.abs(centerX - srcJs.cols / 2) / srcJs.cols : 0;
+      const centerDy =
+        srcJs.rows > 0 ? Math.abs(centerY - srcJs.rows / 2) / srcJs.rows : 0;
       const centerOffset = Math.sqrt(centerDx * centerDx + centerDy * centerDy);
       diagnostics.coverage = coverage;
       diagnostics.shortSideRatio = shortSideRatio;
       diagnostics.centerOffset = centerOffset;
       // Expose normalized paper bounding rect for UI tracking (QR-scanner-like)
-      if (bestRectWidth > 0 && bestRectHeight > 0 && srcJs.cols > 0 && srcJs.rows > 0) {
+      if (
+        bestRectWidth > 0 &&
+        bestRectHeight > 0 &&
+        srcJs.cols > 0 &&
+        srcJs.rows > 0
+      ) {
         (diagnostics as any).paperRect = {
           x: bestRectX / srcJs.cols,
           y: bestRectY / srcJs.rows,
@@ -3071,7 +3164,9 @@ export class ZipgradeScanner {
 
         for (let i = 0; i < contourCount; i++) {
           const contour = OpenCV.copyObjectFromVector(contours, i);
-          const rect = OpenCV.toJSValue(OpenCV.invoke("boundingRect", contour)) as any;
+          const rect = OpenCV.toJSValue(
+            OpenCV.invoke("boundingRect", contour),
+          ) as any;
           const rectW = rect?.width ?? 0;
           const rectH = rect?.height ?? 0;
           const rectArea = rectW * rectH;

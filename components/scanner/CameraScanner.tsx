@@ -4,17 +4,15 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as FileSystem from "expo-file-system/legacy";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  useWindowDimensions,
+    ActivityIndicator,
+    Alert,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+    useWindowDimensions,
 } from "react-native";
 import { ScanResult } from "../../types/scanning";
-import { useAutoFramer } from "../../hooks/useAutoFramer";
-import FrameOverlay from "./FrameOverlay";
 
 interface CameraScannerProps {
   questionCount?: number; // Number of questions in the exam
@@ -36,23 +34,23 @@ export default function CameraScanner({
 
   // Speed-optimized timings for 150Q: faster polling, single stability check
   // (validation already verifies alignment, no need for double-check)
-  const AUTO_CAPTURE_INTERVAL_MS = questionCount >= 150 ? 1200 : questionCount >= 100 ? 1800 : 1200;
-  const AUTO_ATTEMPT_COOLDOWN_MS = questionCount >= 150 ? 1500 : questionCount >= 100 ? 2200 : 1400;
+  const AUTO_CAPTURE_INTERVAL_MS =
+    questionCount >= 150 ? 1200 : questionCount >= 100 ? 1800 : 1200;
+  const AUTO_ATTEMPT_COOLDOWN_MS =
+    questionCount >= 150 ? 1500 : questionCount >= 100 ? 2200 : 1400;
   const AUTO_CENTERED_MAX_OFFSET = questionCount >= 150 ? 0.15 : 0.14;
-  const AUTO_STABLE_REQUIRED = questionCount >= 150 ? 1 : questionCount >= 100 ? 2 : 1;
+  const AUTO_STABLE_REQUIRED =
+    questionCount >= 150 ? 1 : questionCount >= 100 ? 2 : 1;
 
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [permission, requestPermission] = useCameraPermissions();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [autoCaptureEnabled, setAutoCaptureEnabled] = useState(
-    questionCount >= 100,
-  );
+  // Manual-only mode: auto-capture disabled
+  const autoCaptureEnabled = false;
   const [autoStatusText, setAutoStatusText] = useState(
-    questionCount >= 100
-      ? "Hold phone ~1.5 feet above paper. Align corners."
-      : "Align all 4 paper corners to the target boxes",
+    "Position paper in frame. Tap SCAN to capture.",
   );
-  const [autoReady, setAutoReady] = useState(false);
+  const autoReady = false;
   const [flashMode, setFlashMode] = useState<FlashMode>("off");
   const [torch, setTorch] = useState(false);
   const cameraRef = useRef<CameraView>(null);
@@ -98,17 +96,25 @@ export default function CameraScanner({
         templateName,
       );
 
-
       if (!scanResult.answers || (scanResult as any).error) {
-        return { success: false, issues: [(scanResult as any).message || 'Scan failed — try again'] };
+        return {
+          success: false,
+          issues: [(scanResult as any).message || "Scan failed — try again"],
+        };
       }
       const blankCount = scanResult.answers.filter(
-        (a) => !a.selectedAnswer || a.selectedAnswer === ""
+        (a) => !a.selectedAnswer || a.selectedAnswer === "",
       ).length;
-      const blankPercent = questionCount >= 150 ? 0.25 : 0.10;
-      const maxAllowedBlanks = Math.max(3, Math.ceil(questionCount * blankPercent));
+      const blankPercent = questionCount >= 150 ? 0.25 : 0.1;
+      const maxAllowedBlanks = Math.max(
+        3,
+        Math.ceil(questionCount * blankPercent),
+      );
       if (blankCount > maxAllowedBlanks) {
-        return { success: false, issues: [`Too many blank answers: ${blankCount}/${questionCount}`] };
+        return {
+          success: false,
+          issues: [`Too many blank answers: ${blankCount}/${questionCount}`],
+        };
       }
 
       console.log("[CameraScanner] Scan complete, calling onScanComplete");
@@ -132,7 +138,6 @@ export default function CameraScanner({
 
     try {
       setIsProcessing(true);
-      setAutoStatusText("Capturing and scanning...");
 
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.8,
@@ -145,61 +150,24 @@ export default function CameraScanner({
         return;
       }
 
-
-
       const result = await processCapturedPhoto(photo.uri);
       if (!result.success) {
         const issues = result.issues ?? ["Unknown quality issue"];
-
-        if (questionCount >= 100) {
-          if (shouldEscalateFlash(issues)) {
-            lowQualityStreakRef.current += 1;
-          } else {
-            lowQualityStreakRef.current = 0;
-          }
-
-          if (
-            lowQualityStreakRef.current >= 2 &&
-            flashMode !== "on" &&
-            !torch
-          ) {
-            setFlashMode("on");
-            setAutoStatusText("Adaptive flash enabled for low-light scan");
-          }
-        }
-
         Alert.alert(
-          "Zipgrade Sheet Quality Issues",
-          `Please retake the photo:\n${issues.join("\n")}`,
+          "Scan Issues",
+          `${issues.join("\n")}\n\nPlease try again.`,
           [{ text: "OK" }],
         );
-      } else {
-        lowQualityStreakRef.current = 0;
-        if (questionCount >= 100 && flashMode === "on") {
-          setFlashMode("auto");
-        }
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       console.error("Error taking picture:", errorMessage);
-      Alert.alert(
-        "Scanning Error",
-        `Failed to process Zipgrade answer sheet:\n${errorMessage}\n\nPlease try again.`,
-      );
+      Alert.alert("Scanning Error", `Failed to scan:\n${errorMessage}`);
     } finally {
       setIsProcessing(false);
-      setAutoReady(false);
-      stablePassesRef.current = 0;
-      setAutoStatusText("Align all 4 paper corners to the target boxes");
     }
-  }, [
-    flashMode,
-    isProcessing,
-    processCapturedPhoto,
-    questionCount,
-    shouldEscalateFlash,
-    torch,
-  ]);
+  }, [isProcessing, processCapturedPhoto]);
 
   const runAutoCaptureAttempt = useCallback(async () => {
     if (
@@ -236,7 +204,7 @@ export default function CameraScanner({
       }
 
       if (probe.width > probe.height) {
-        console.warn('[CameraScanner] Landscape probe detected, skipping');
+        console.warn("[CameraScanner] Landscape probe detected, skipping");
         return;
       }
 
@@ -357,39 +325,9 @@ export default function CameraScanner({
   ]);
 
   useEffect(() => {
-    if (!permission?.granted || !autoCaptureEnabled || isProcessing || is150) {
-      // For 150Q, the useCornerBoxDetector hook handles polling instead
-      clearAutoTimer();
-      return;
-    }
-
-    let cancelled = false;
-    const schedule = () => {
-      clearAutoTimer();
-      autoTimerRef.current = setTimeout(async () => {
-        if (cancelled) return;
-        await runAutoCaptureAttempt();
-        if (!cancelled && !isProcessing && autoCaptureEnabled) {
-          schedule();
-        }
-      }, AUTO_CAPTURE_INTERVAL_MS);
-    };
-
-    schedule();
-
-    return () => {
-      cancelled = true;
-      clearAutoTimer();
-    };
-  }, [
-    AUTO_CAPTURE_INTERVAL_MS,
-    autoCaptureEnabled,
-    clearAutoTimer,
-    is150,
-    isProcessing,
-    permission?.granted,
-    runAutoCaptureAttempt,
-  ]);
+    // Manual mode: no auto-capture timer needed
+    return () => {};
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -402,73 +340,9 @@ export default function CameraScanner({
   // The actual OMR processing uses the existing proven pipeline:
   //   processCapturedPhoto → ZipgradeScanner → brightnessScannerFor100Item
   // ═══════════════════════════════════════════════════════════════════════════
-  const framerRef = useRef<{ reset: () => void; frameResult: any }>({
-    reset: () => {},
-    frameResult: { corners: null },
-  });
-
-  const handleAutoFrameCapture = useCallback(async () => {
-    if (!cameraRef.current || isProcessing) return;
-
-    try {
-      setIsProcessing(true);
-      setAutoStatusText("Capturing and scanning...");
-      console.log("[CameraScanner] 150Q auto-frame capture triggered");
-
-      // High-res capture
-      const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.85,
-        base64: false,
-        orientation: "portrait",
-      });
-      if (!photo) {
-        setIsProcessing(false);
-        framerRef.current.reset();
-        return;
-      }
-
-
-
-      // Use the EXISTING proven pipeline (same as manual capture)
-      const result = await processCapturedPhoto(photo.uri);
-
-      if (!result.success) {
-        const issues = result.issues ?? ["Scan failed"];
-
-        // Flash escalation for low-light
-        if (shouldEscalateFlash(issues)) {
-          lowQualityStreakRef.current += 1;
-        } else {
-          lowQualityStreakRef.current = 0;
-        }
-        if (lowQualityStreakRef.current >= 2 && flashMode !== "on" && !torch) {
-          setFlashMode("on");
-          setAutoStatusText("Adaptive flash enabled for low-light scan");
-        }
-
-        Alert.alert("Scan Issues", `${issues.join("\n")}\n\nRe-scanning...`, [{ text: "OK" }]);
-        framerRef.current.reset();
-      } else {
-        lowQualityStreakRef.current = 0;
-      }
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      console.error("[CameraScanner] 150Q capture error:", msg);
-    } finally {
-      setIsProcessing(false);
-      setAutoReady(false);
-      stablePassesRef.current = 0;
-    }
-  }, [cameraRef, flashMode, isProcessing, processCapturedPhoto, shouldEscalateFlash, torch]);
-
-  const autoFramer = useAutoFramer({
-    cameraRef,
-    enabled: is150 && autoCaptureEnabled && permission?.granted === true && !isProcessing,
-    onReadyToCapture: handleAutoFrameCapture,
-  });
-
-  // Keep ref in sync
-  framerRef.current = autoFramer;
+  // Manual mode: no auto-framing, just static reference frame
+  const autoFramer = { frameResult: { corners: null }, reset: () => {} };
+  const framerRef = useRef<{ reset: () => void; frameResult: any }>(autoFramer);
 
   if (!permission) {
     // Camera permissions are still loading
@@ -561,7 +435,7 @@ export default function CameraScanner({
       // At this distance, the A4 paper appears smaller in the camera view,
       // so we use a smaller guide frame (72% × 50%) to match.
       const maxW = screenWidth * 0.72;
-      const maxH = screenHeight * 0.50;
+      const maxH = screenHeight * 0.5;
       const width = Math.min(maxW, maxH * a4Aspect);
       return { width: Math.round(width), height: Math.round(width / a4Aspect) };
     }
@@ -571,7 +445,9 @@ export default function CameraScanner({
 
   // Guide color for non-150Q templates only (150Q uses FrameOverlay)
   const guideColor = autoCaptureEnabled
-    ? autoReady ? "#39FF9C" : "#F6C945"
+    ? autoReady
+      ? "#39FF9C"
+      : "#F6C945"
     : "#00FF7F";
 
   return (
@@ -585,145 +461,124 @@ export default function CameraScanner({
         orientation="portrait"
       />
 
-
-
-      {is150 ? (
-        <>
-          {/* 150Q: Auto-framing overlay (QR-scanner-like document detection) */}
-          <FrameOverlay
-            frameResult={autoFramer.frameResult}
-            previewWidth={screenWidth}
-            previewHeight={screenHeight}
+      {/* Manual Mode: Simple Frame Guide for All Question Counts */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        {/* Top Mask */}
+        <View style={{ flex: 1, backgroundColor: "rgba(0, 0, 0, 0.75)" }} />
+        <View style={{ flexDirection: "row", height: frameDimensions.height }}>
+          {/* Left Side Mask */}
+          <View style={{ flex: 1, backgroundColor: "rgba(0, 0, 0, 0.75)" }} />
+          {/* Transparent Center Area */}
+          <View
+            style={{
+              width: frameDimensions.width,
+              backgroundColor: "transparent",
+            }}
           />
+          {/* Right Side Mask */}
+          <View style={{ flex: 1, backgroundColor: "rgba(0, 0, 0, 0.75)" }} />
+        </View>
+        {/* Bottom Mask */}
+        <View style={{ flex: 1, backgroundColor: "rgba(0, 0, 0, 0.75)" }} />
+      </View>
 
-          {/* 150Q: Page indicator + processing overlay */}
-          <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <View style={styles.pageIndicator150}>
-              <Text style={styles.pageIndicatorText}>Page {stage}</Text>
+      {/* Manual Mode: UI Overlay Layer (Frame and Controls) */}
+      <View style={StyleSheet.absoluteFill}>
+        <View style={{ flex: 1 }} />
+        <View
+          style={{
+            height: frameDimensions.height,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <View
+            style={[
+              styles.scanFrame,
+              {
+                width: frameDimensions.width,
+                height: frameDimensions.height,
+                borderColor: guideColor,
+              },
+            ]}
+          >
+            <View style={styles.frameContent}>
+              <Ionicons name="camera-outline" size={54} color={guideColor} />
+              <Text style={styles.stageIndicator}>Page {stage}</Text>
+              <Text style={styles.fitHint}>{autoStatusText}</Text>
+              <Text style={styles.flashHint}>
+                Flash:{" "}
+                {torch
+                  ? "Torch"
+                  : flashMode === "on"
+                    ? "On"
+                    : flashMode === "auto"
+                      ? "Auto"
+                      : "Off"}
+              </Text>
               {isProcessing && (
-                <View style={styles.processingBadge}>
-                  <ActivityIndicator size="small" color="#39FF9C" />
-                  <Text style={styles.processingText}>Scanning...</Text>
-                </View>
+                <ActivityIndicator
+                  size="small"
+                  color={guideColor}
+                  style={{ marginTop: 8 }}
+                />
               )}
             </View>
-          </View>
-        </>
-      ) : (
-        <>
-          {/* Non-150Q: Original dimming mask overlay */}
-          <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            {/* Top Mask */}
-            <View style={{ flex: 1, backgroundColor: "rgba(0, 0, 0, 0.75)" }} />
-            <View style={{ flexDirection: "row", height: frameDimensions.height }}>
-              {/* Left Side Mask */}
-              <View style={{ flex: 1, backgroundColor: "rgba(0, 0, 0, 0.75)" }} />
-              {/* Transparent Center Area */}
-              <View style={{ width: frameDimensions.width, backgroundColor: "transparent" }} />
-              {/* Right Side Mask */}
-              <View style={{ flex: 1, backgroundColor: "rgba(0, 0, 0, 0.75)" }} />
-            </View>
-            {/* Bottom Mask */}
-            <View style={{ flex: 1, backgroundColor: "rgba(0, 0, 0, 0.75)" }} />
-          </View>
-
-          {/* Non-150Q: UI Overlay Layer (Frame and Controls) */}
-          <View style={StyleSheet.absoluteFill}>
-            <View style={{ flex: 1 }} />
+            {/* Corner Markers */}
+            <View style={[styles.corner, styles.topLeft]} />
+            <View style={[styles.corner, styles.topRight]} />
+            <View style={[styles.corner, styles.bottomLeft]} />
+            <View style={[styles.corner, styles.bottomRight]} />
+            {/* Corner Target Boxes */}
             <View
-              style={{
-                height: frameDimensions.height,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <View
-                style={[
-                  styles.scanFrame,
-                  {
-                    width: frameDimensions.width,
-                    height: frameDimensions.height,
-                    borderColor: guideColor,
-                  },
-                ]}
-              >
-                <View style={styles.frameContent}>
-                  <Ionicons name="camera-outline" size={54} color={guideColor} />
-                  {questionCount >= 100 && (
-                    <>
-                      <Text style={styles.stageIndicator}>Page {stage}</Text>
-                      <Text style={styles.fitHint}>{autoStatusText}</Text>
-                      <Text style={styles.flashHint}>
-                        Flash: {torch ? "Torch" : flashMode === "on" ? "On" : flashMode === "auto" ? "Auto" : "Off"}
-                      </Text>
-                      {isProcessing && (
-                        <ActivityIndicator
-                          size="small"
-                          color={guideColor}
-                          style={{ marginTop: 8 }}
-                        />
-                      )}
-                    </>
-                  )}
-                </View>
-                {/* Corner Markers */}
-                <View style={[styles.corner, styles.topLeft]} />
-                <View style={[styles.corner, styles.topRight]} />
-                <View style={[styles.corner, styles.bottomLeft]} />
-                <View style={[styles.corner, styles.bottomRight]} />
-                {/* Corner Target Boxes */}
-                <View style={[styles.cornerTarget, styles.targetTopLeft, { borderColor: guideColor }]} />
-                <View style={[styles.cornerTarget, styles.targetTopRight, { borderColor: guideColor }]} />
-                <View style={[styles.cornerTarget, styles.targetBottomLeft, { borderColor: guideColor }]} />
-                <View style={[styles.cornerTarget, styles.targetBottomRight, { borderColor: guideColor }]} />
-              </View>
-            </View>
-            <View style={{ flex: 1 }} />
+              style={[
+                styles.cornerTarget,
+                styles.targetTopLeft,
+                { borderColor: guideColor },
+              ]}
+            />
+            <View
+              style={[
+                styles.cornerTarget,
+                styles.targetTopRight,
+                { borderColor: guideColor },
+              ]}
+            />
+            <View
+              style={[
+                styles.cornerTarget,
+                styles.targetBottomLeft,
+                { borderColor: guideColor },
+              ]}
+            />
+            <View
+              style={[
+                styles.cornerTarget,
+                styles.targetBottomRight,
+                { borderColor: guideColor },
+              ]}
+            />
           </View>
-        </>
-      )}
+        </View>
+        <View style={{ flex: 1 }} />
+      </View>
 
-      {/* Controls Panel — shared between all modes */}
+      {/* Controls Panel — Manual Scan Button Only */}
       <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
         <View style={styles.shutterContainer}>
           <TouchableOpacity
-            style={styles.autoToggle}
-            onPress={() => {
-              setAutoCaptureEnabled((prev) => !prev);
-              setAutoReady(false);
-              stablePassesRef.current = 0;
-              if (is150) autoFramer.reset();
-              setAutoStatusText(
-                autoCaptureEnabled
-                  ? "Auto-capture off. Tap shutter to scan."
-                  : questionCount >= 100
-                    ? "Hold ~1 foot above paper. Align all 4 corners."
-                    : "Align all 4 paper corners to the target boxes",
-              );
-            }}
-          >
-            <Ionicons
-              name={autoCaptureEnabled ? "scan-circle" : "scan-outline"}
-              size={16}
-              color={autoCaptureEnabled ? "#39FF9C" : "#cfd8dc"}
-            />
-            <Text
-              style={[
-                styles.autoToggleText,
-                autoCaptureEnabled && { color: "#39FF9C" },
-              ]}
-            >
-              {autoCaptureEnabled ? (is150 ? "Auto Frame On" : "Auto Scan On") : "Auto Scan Off"}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.shutterButton, isProcessing && styles.disabledButton]}
+            style={[
+              styles.shutterButton,
+              isProcessing && styles.disabledButton,
+            ]}
             onPress={takePicture}
             disabled={isProcessing}
           >
             <View style={styles.shutterInner} />
           </TouchableOpacity>
+          <Text style={{ color: "#7BFFC8", fontSize: 12, marginTop: 8 }}>
+            {isProcessing ? "Scanning..." : "TAP TO SCAN"}
+          </Text>
         </View>
       </View>
     </View>
@@ -873,26 +728,26 @@ const styles = StyleSheet.create({
   },
   cornerTarget: {
     position: "absolute",
-    width: 22,
-    height: 22,
+    width: 20,
+    height: 20,
     borderWidth: 2,
-    backgroundColor: "rgba(0,0,0,0.2)",
+    backgroundColor: "rgba(0,0,0,0.1)",
   },
   targetTopLeft: {
-    top: 12,
-    left: 12,
+    top: -11,
+    left: -11,
   },
   targetTopRight: {
-    top: 12,
-    right: 12,
+    top: -11,
+    right: -11,
   },
   targetBottomLeft: {
-    bottom: 12,
-    left: 12,
+    bottom: -11,
+    left: -11,
   },
   targetBottomRight: {
-    bottom: 12,
-    right: 12,
+    bottom: -11,
+    right: -11,
   },
   footerText: {
     color: "rgba(255,255,255,0.6)",
@@ -959,4 +814,3 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
 });
-

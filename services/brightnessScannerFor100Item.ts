@@ -263,30 +263,24 @@ function get150ItemTemplateLayout(): TemplateLayout {
 
   return {
     answerBlocks: [
-      // ═══════════════════════════════════════════════════════════════
-      // ROW 1 (Y ≈ 90mm): Q1-10, Q31-40, Q61-70, Q91-100, Q121-130
-      // ═══════════════════════════════════════════════════════════════
-      { startQ: 1, endQ: 10, firstBubbleNX: 0.046, firstBubbleNY: 0.326, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
-      { startQ: 31, endQ: 40, firstBubbleNX: 0.232, firstBubbleNY: 0.326, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
-      { startQ: 61, endQ: 70, firstBubbleNX: 0.418, firstBubbleNY: 0.326, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
-      { startQ: 91, endQ: 100, firstBubbleNX: 0.604, firstBubbleNY: 0.326, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
+      // ROW 1
+      { startQ: 1,   endQ: 10,  firstBubbleNX: 0.046, firstBubbleNY: 0.326, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
+      { startQ: 31,  endQ: 40,  firstBubbleNX: 0.232, firstBubbleNY: 0.326, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
+      { startQ: 61,  endQ: 70,  firstBubbleNX: 0.418, firstBubbleNY: 0.326, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
+      { startQ: 91,  endQ: 100, firstBubbleNX: 0.604, firstBubbleNY: 0.326, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
       { startQ: 121, endQ: 130, firstBubbleNX: 0.790, firstBubbleNY: 0.326, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
       
-      // ═══════════════════════════════════════════════════════════════
-      // ROW 2 (Y ≈ 148mm): Q11-20, Q41-50, Q71-80, Q101-110, Q131-140
-      // ═══════════════════════════════════════════════════════════════
-      { startQ: 11, endQ: 20, firstBubbleNX: 0.046, firstBubbleNY: 0.492, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
-      { startQ: 41, endQ: 50, firstBubbleNX: 0.232, firstBubbleNY: 0.492, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
-      { startQ: 71, endQ: 80, firstBubbleNX: 0.418, firstBubbleNY: 0.492, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
+      // ROW 2
+      { startQ: 11,  endQ: 20,  firstBubbleNX: 0.046, firstBubbleNY: 0.492, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
+      { startQ: 41,  endQ: 50,  firstBubbleNX: 0.232, firstBubbleNY: 0.492, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
+      { startQ: 71,  endQ: 80,  firstBubbleNX: 0.418, firstBubbleNY: 0.492, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
       { startQ: 101, endQ: 110, firstBubbleNX: 0.604, firstBubbleNY: 0.492, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
       { startQ: 131, endQ: 140, firstBubbleNX: 0.790, firstBubbleNY: 0.492, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
       
-      // ═══════════════════════════════════════════════════════════════
-      // ROW 3 (Y ≈ 206mm): Q21-30, Q51-60, Q81-90, Q111-120, Q141-150
-      // ═══════════════════════════════════════════════════════════════
-      { startQ: 21, endQ: 30, firstBubbleNX: 0.046, firstBubbleNY: 0.658, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
-      { startQ: 51, endQ: 60, firstBubbleNX: 0.232, firstBubbleNY: 0.658, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
-      { startQ: 81, endQ: 90, firstBubbleNX: 0.418, firstBubbleNY: 0.658, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
+      // ROW 3
+      { startQ: 21,  endQ: 30,  firstBubbleNX: 0.046, firstBubbleNY: 0.658, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
+      { startQ: 51,  endQ: 60,  firstBubbleNX: 0.232, firstBubbleNY: 0.658, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
+      { startQ: 81,  endQ: 90,  firstBubbleNX: 0.418, firstBubbleNY: 0.658, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
       { startQ: 111, endQ: 120, firstBubbleNX: 0.604, firstBubbleNY: 0.658, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
       { startQ: 141, endQ: 150, firstBubbleNX: 0.790, firstBubbleNY: 0.658, bubbleSpacingNX: 0.037, rowSpacingNY: 0.015 },
     ],
@@ -448,6 +442,7 @@ function detectAnswersFromImage(
     const transformedFirst = applyTransform(block.firstBubbleNX, block.firstBubbleNY, selectedTransform);
     const firstPx = mapToPixel(safeMarkers, transformedFirst.nx, transformedFirst.ny);
     console.log(`[${logPrefix}] Block Q${block.startQ}-${block.endQ}: firstBubble px=(${Math.round(firstPx.px)},${Math.round(firstPx.py)})`);
+    console.log(`[BRIGHTNESS-DEBUG] safeMarkers: TL=(${Math.round(safeMarkers.topLeft.x)},${Math.round(safeMarkers.topLeft.y)}) TR=(${Math.round(safeMarkers.topRight.x)},${Math.round(safeMarkers.topRight.y)}) BL=(${Math.round(safeMarkers.bottomLeft.x)},${Math.round(safeMarkers.bottomLeft.y)}) BR=(${Math.round(safeMarkers.bottomRight.x)},${Math.round(safeMarkers.bottomRight.y)})`);
 
     const sampledQuestions: {
       questionNumber: number;
@@ -859,7 +854,7 @@ export async function scan150ItemWithBrightness(
       grayscale.set(rotated);
     }
     
-    console.log('[150Q-BRIGHTNESS] Converted to grayscale');
+    console.log(`[150Q-BRIGHTNESS] Converted to grayscale. Image: ${finalWidth}x${finalHeight}px. Markers: TL=(${Math.round(markers.topLeft.x)},${Math.round(markers.topLeft.y)}) TR=(${Math.round(markers.topRight.x)},${Math.round(markers.topRight.y)}) BL=(${Math.round(markers.bottomLeft.x)},${Math.round(markers.bottomLeft.y)}) BR=(${Math.round(markers.bottomRight.x)},${Math.round(markers.bottomRight.y)})`);
     
     // Detect answers using brightness sampling
     const layout = get150ItemTemplateLayout();

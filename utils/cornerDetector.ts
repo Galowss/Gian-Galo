@@ -108,7 +108,7 @@ export async function detectCorners(imageUri: string): Promise<CornerDetectionRe
         contourArea = typeof ca === "number" ? ca : ca?.value ?? 0;
       } catch { continue; }
       const solidity = contourArea / area;
-      if (solidity < 0.75) continue; // Must be at least 75% filled
+      if (solidity < 0.60) continue; // Must be at least 60% filled
 
       const cx = r.x + w / 2;
       const cy = r.y + h / 2;
@@ -116,18 +116,9 @@ export async function detectCorners(imageUri: string): Promise<CornerDetectionRe
       validCandidates.push({ cx, cy, w, h, area, solidity });
     }
 
-    // Find bounding box of all valid candidates to split into quadrants
-    let minX = W, maxX = 0, minY = H, maxY = 0;
-    for (const c of validCandidates) {
-      if (c.cx < minX) minX = c.cx;
-      if (c.cx > maxX) maxX = c.cx;
-      if (c.cy < minY) minY = c.cy;
-      if (c.cy > maxY) maxY = c.cy;
-    }
-
-    // If no bounding box can be formed, default to image center
-    const midX = validCandidates.length > 0 ? (minX + maxX) / 2 : W / 2;
-    const midY = validCandidates.length > 0 ? (minY + maxY) / 2 : H / 2;
+    // Always split on image center — corner squares are near image corners
+    const midX = W / 2;
+    const midY = H / 2;
 
     const bestPerQuadrant: Record<string, Candidate> = {};
     const quadrantLogs: Record<string, string[]> = { TL: [], TR: [], BL: [], BR: [] };
